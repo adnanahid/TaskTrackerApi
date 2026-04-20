@@ -21,7 +21,6 @@ namespace TaskTrackerApi.Controllers
             _configuration = configuration;
         }
 
-        // এই মেথডটি আপনার কোডে মিসিং ছিল, তাই 404 আসছিল
         [HttpPost("register")]
         public async Task<IActionResult> Register(RegisterModel model)
         {

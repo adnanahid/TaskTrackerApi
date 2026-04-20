@@ -8,7 +8,6 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ১. CORS সার্ভিস যোগ করুন
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll",
@@ -20,23 +19,18 @@ builder.Services.AddCors(options =>
         });
 });
 
-// ১. কন্ট্রোলার সাপোর্ট
 builder.Services.AddControllers();
 
-// ২. সোয়াগার সাপোর্ট
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// ৩. PostgreSQL কানেকশন
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// ৪. Identity সেটিংস
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
     .AddEntityFrameworkStores<AppDbContext>()
     .AddDefaultTokenProviders();
 
-// ৫. JWT কনফিগারেশন (এটি অবশ্যই builder.Build() এর আগে থাকতে হবে)
 var jwtKey = builder.Configuration["Jwt:Key"];
 if (string.IsNullOrEmpty(jwtKey)) throw new Exception("JWT Key is missing in appsettings.json");
 
@@ -60,10 +54,8 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
-// এখান থেকে অ্যাপ বিল্ড হওয়া শুরু
 var app = builder.Build();
 
-// ৬. ডেভেলপমেন্ট মোডে সোয়াগার
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -71,14 +63,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("AllowAll");
-
 app.UseHttpsRedirection();
-
-// ৭. মিডলওয়্যার অর্ডার (অর্ডার খুব গুরুত্বপূর্ণ)
-app.UseAuthentication(); // কে ইউজার সেটা চেক করে
-app.UseAuthorization();  // ইউজারের পারমিশন আছে কি না চেক করে
-
-// ৮. কন্ট্রোলার ম্যাপ করা
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
-
 app.Run();
