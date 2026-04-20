@@ -1,22 +1,57 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using TaskTrackerApi.Data; // আপনার Data ফোল্ডারের নেমস্পেস
+using TaskTrackerApi.Data;
+using TaskTrackerApi.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ১. কন্ট্রোলার সাপোর্ট যোগ করা (এটি বাদ পড়েছিল হয়তো)
+// ১. কন্ট্রোলার সাপোর্ট
 builder.Services.AddControllers();
 
-// ২. সোয়াগার (Swagger) যোগ করা যাতে আমরা API টেস্ট করতে পারি
+// ২. সোয়াগার সাপোর্ট
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// ৩. PostgreSQL কানেকশন কনফিগার করা
+// ৩. PostgreSQL কানেকশন
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+// ৪. Identity সেটিংস
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
+    .AddEntityFrameworkStores<AppDbContext>()
+    .AddDefaultTokenProviders();
+
+// ৫. JWT কনফিগারেশন (এটি অবশ্যই builder.Build() এর আগে থাকতে হবে)
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrEmpty(jwtKey)) throw new Exception("JWT Key is missing in appsettings.json");
+
+var key = Encoding.ASCII.GetBytes(jwtKey);
+
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =>
+{
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuerSigningKey = true,
+        IssuerSigningKey = new SymmetricSecurityKey(key),
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidIssuer = builder.Configuration["Jwt:Issuer"],
+        ValidAudience = builder.Configuration["Jwt:Audience"]
+    };
+});
+
+// এখান থেকে অ্যাপ বিল্ড হওয়া শুরু
 var app = builder.Build();
 
-// ৪. ডেভেলপমেন্ট মোডে সোয়াগার চালু করা
+// ৬. ডেভেলপমেন্ট মোডে সোয়াগার
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -25,9 +60,11 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.UseAuthorization();
+// ৭. মিডলওয়্যার অর্ডার (অর্ডার খুব গুরুত্বপূর্ণ)
+app.UseAuthentication(); // কে ইউজার সেটা চেক করে
+app.UseAuthorization();  // ইউজারের পারমিশন আছে কি না চেক করে
 
-// ৫. কন্ট্রোলারগুলো ম্যাপ করা (এটি ছাড়া API কাজ করবে না)
+// ৮. কন্ট্রোলার ম্যাপ করা
 app.MapControllers();
 
 app.Run();

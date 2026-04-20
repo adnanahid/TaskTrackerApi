@@ -7,6 +7,7 @@ namespace TaskTrackerApi.Controllers
 {
     [Route("api/[controller]")] // এই API এর ঠিকানা হবে: http://localhost:5210/api/task
     [ApiController]
+    [Authorize]
     public class TaskController : ControllerBase
     {
         private readonly AppDbContext _context;
