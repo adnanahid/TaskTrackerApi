@@ -21,6 +21,27 @@ namespace TaskTrackerApi.Controllers
             _configuration = configuration;
         }
 
+        // এই মেথডটি আপনার কোডে মিসিং ছিল, তাই 404 আসছিল
+        [HttpPost("register")]
+        public async Task<IActionResult> Register(RegisterModel model)
+        {
+            var user = new ApplicationUser 
+            { 
+                UserName = model.Email, 
+                Email = model.Email, 
+                FullName = model.FullName 
+            };
+
+            var result = await _userManager.CreateAsync(user, model.Password);
+
+            if (result.Succeeded)
+            {
+                return Ok(new { message = "User registered successfully!" });
+            }
+
+            return BadRequest(result.Errors);
+        }
+
         [HttpPost("login")]
         public async Task<IActionResult> Login(LoginModel model)
         {
@@ -29,24 +50,20 @@ namespace TaskTrackerApi.Controllers
             if (user != null && await _userManager.CheckPasswordAsync(user, model.Password))
             {
                 var authClaims = new List<Claim>
-        {
-            new Claim(ClaimTypes.Name, user.Email!),
-            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
-        };
+                {
+                    new Claim(ClaimTypes.Name, user.Email!),
+                    new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+                };
 
-                // ১. কি (Key) তৈরি করা
                 var authSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]!));
-
-                // ২. SigningCredentials তৈরি করা (এটিই মিসিং ছিল)
                 var credentials = new SigningCredentials(authSigningKey, SecurityAlgorithms.HmacSha256);
 
-                // ৩. টোকেন অবজেক্ট তৈরি করা
                 var token = new JwtSecurityToken(
                     issuer: _configuration["Jwt:Issuer"],
                     audience: _configuration["Jwt:Audience"],
                     expires: DateTime.Now.AddHours(3),
                     claims: authClaims,
-                    signingCredentials: credentials // এখানে signingKey এর বদলে signingCredentials হবে
+                    signingCredentials: credentials
                 );
 
                 return Ok(new
